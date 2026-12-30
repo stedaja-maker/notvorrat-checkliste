@@ -44,6 +44,18 @@
   .detail .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .detail a{display:inline-block;margin-top:2px;font-size:.82rem;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:8px;padding:6px 10px}
   .scanmsg{font-size:.75rem;color:var(--warn);margin-top:4px}
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;align-items:flex-end;justify-content:center}
+  .modal.open{display:flex}
+  .modal .sheet{background:#fff;width:100%;max-width:720px;border-radius:16px 16px 0 0;padding:18px 16px 28px;max-height:90vh;overflow:auto}
+  .modal h2{margin:0 0 12px;font-size:1.05rem}
+  .modal input[type=text],.modal input[type=date]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;margin-bottom:10px;background:#fff}
+  .modal .erow{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .modal .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .modal .lookup{font-size:.78rem;color:var(--muted);margin:-4px 0 10px}
+  #addFab{position:fixed;right:14px;bottom:52px;z-index:9000;border-radius:28px;padding:14px 18px;font-size:.95rem;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .ghostbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:10px 12px;font-size:.85rem;cursor:pointer}
+  .delbtn{border:none;background:#fde8e8;color:#b91c1c;border-radius:8px;padding:8px 12px;font-size:.8rem;cursor:pointer;margin-top:8px}
+  @media print{#addFab,.modal{display:none !important}}
   footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 16px;text-align:center;font-size:.75rem;color:var(--muted)}
   @media(max-width:560px){
     .item{grid-template-columns:auto 1fr 70px 96px auto auto;padding:8px 10px}
@@ -68,6 +80,7 @@
     <button onclick="window.print()">Als PDF drucken/speichern</button>
     <button class="ghost" onclick="resetAll()">Eingaben zurücksetzen</button>
   </div>
+  <button id="addFab" onclick="openAddModal()">＋ Neues Produkt</button>
   <div class="progress">
     Vorrat komplett: <strong id="pct">0 %</strong>
     <div class="bar"><div id="bar"></div></div>
@@ -77,6 +90,30 @@
 
   <div id="list"></div>
 </main>
+
+<div class="modal" id="addModal">
+  <div class="sheet">
+    <h2>Neues Produkt hinzufügen</h2>
+    <div class="erow">
+      <input type="text" id="nEan" placeholder="Barcode/EAN (leer lassen für Scan)" inputmode="numeric">
+      <button type="button" id="nScan">📷 Scannen</button>
+    </div>
+    <div class="lookup" id="nLookup"></div>
+    <input type="text" id="nName" placeholder="Produktname (wird automatisch ergänzt)">
+    <div class="erow">
+      <input type="text" id="nQty" placeholder="Menge (z. B. 6 Dosen)">
+      <input type="date" id="nMhd" title="MHD">
+    </div>
+    <div class="erow">
+      <input type="text" id="nSt" placeholder="Beispiel-Supermarkt">
+      <input type="text" id="nPr" placeholder="Preis">
+    </div>
+    <div class="btnrow">
+      <button type="button" id="nSave">Zu Liste hinzufügen</button>
+      <button type="button" class="ghostbtn" id="nCancel">Abbrechen</button>
+    </div>
+  </div>
+</div>
 <footer>Häkchen und Eingaben bleiben im Browser (localStorage) gespeichert · Zum PDF: „Als PDF drucken/speichern" wählen</footer>
 
 <script>
@@ -212,6 +249,103 @@ async function scanBarcode(det,id,name){
     msg.textContent=m;
   }
 }
+// ---------- Eigene Produkte ----------
+function customItems(){ return Array.isArray(state.customItems)?state.customItems:[] }
+function renderCustom(){
+  document.getElementById('customCat')?.remove();
+  const items=customItems();
+  if(!items.length)return;
+  const d=document.createElement('details');d.className='cat';d.id='customCat';d.open=true;
+  const done=items.filter((it,i)=>!it.del&&state['x'+i+'-d']).length;
+  const s=document.createElement('summary');
+  s.innerHTML='<span>7. Eigene Produkte</span><span><span class="done">'+done+'/'+items.length+'</span> <span class="chev">›</span></span>';
+  d.appendChild(s);
+  items.forEach((it,i)=>{
+    if(it.del)return;
+    const id='x'+i;const row=document.createElement('div');row.className='item'+(state[id+'-d']?' checked':'');
+    row.innerHTML='<input type="checkbox" '+(state[id+'-d']?'checked':'')+'>'+
+      '<span class="name">'+esc(it.name)+'<br><small style="color:var(--muted)">'+(it.ean?'EAN '+esc(it.ean):'manuell')+'</small></span>'+
+      '<input type="text" class="qty" placeholder="Menge" value="'+(state[id+'-q']||'')+'" title="Ist-Menge">'+
+      '<input type="date" class="mhd" value="'+(state[id+'-m']||'')+'" title="MHD">'+
+      '<button type="button" class="exbtn" title="Foto aufnehmen">'+(state[id+'-p']?'':'📷')+'</button>'+
+      '<button type="button" class="exbtn" title="Details & Suche">＋</button>';
+    const det=document.createElement('div');det.className='detail';
+    renderDetail(det,id,it.name);
+    const del=document.createElement('button');del.className='delbtn';del.textContent='Produkt aus Liste entfernen';
+    del.addEventListener('click',()=>{items[i].del=1;save();renderCustom();update()});
+    det.appendChild(del);
+    const exBtns=row.querySelectorAll('.exbtn');
+    exBtns[0].addEventListener('click',()=>pickPhoto(id,det,it.name));
+    exBtns[1].addEventListener('click',()=>{det.classList.toggle('open');exBtns[1].textContent=det.classList.contains('open')?'−':'＋'});
+    row.querySelector('input[type=checkbox]').addEventListener('change',e=>{
+      state[id+'-d']=e.target.checked;row.classList.toggle('checked',e.target.checked);save();update();
+    });
+    row.querySelector('.qty').addEventListener('input',e=>{state[id+'-q']=e.target.value;save()});
+    row.querySelector('.mhd').addEventListener('input',e=>{state[id+'-m']=e.target.value;save()});
+    d.appendChild(row);d.appendChild(det);
+  });
+  document.getElementById('list').appendChild(d);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function openAddModal(){
+  document.getElementById('addModal').classList.add('open');
+  document.getElementById('nEan').value='';document.getElementById('nName').value='';
+  document.getElementById('nQty').value='';document.getElementById('nMhd').value='';
+  document.getElementById('nSt').value='';document.getElementById('nPr').value='';
+  document.getElementById('nLookup').textContent='';
+  document.getElementById('nEan').focus();
+}
+document.getElementById('nCancel').addEventListener('click',()=>document.getElementById('addModal').classList.remove('open'));
+document.getElementById('nScan').addEventListener('click',()=>{
+  const msg=document.getElementById('nLookup');
+  if(!('BarcodeDetector' in window)){msg.textContent='Scanner wird von diesem Browser nicht unterstützt – bitte EAN abtippen.';return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(stream=>{
+    const det2=new BarcodeDetector();
+    const video=document.createElement('video');video.playsInline=true;video.autoplay=true;video.muted=true;
+    video.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:10001;background:#000';
+    video.srcObject=stream;document.body.appendChild(video);video.play();
+    msg.textContent='Barcode ins Bild halten – Tippen bricht ab.';
+    video.addEventListener('click',()=>{video.remove();stream.getTracks().forEach(t=>t.stop())});
+    const loop=setInterval(async()=>{
+      try{
+        const codes=await det2.detect(video);
+        if(codes&&codes.length){
+          const ean=codes[0].rawValue;video.remove();stream.getTracks().forEach(t=>t.stop());clearInterval(loop);
+          document.getElementById('nEan').value=ean;lookupProduct(ean);
+        }
+      }catch(e){}
+    },400);
+  }).catch(()=>{msg.textContent='Kamera nicht verfügbar – bitte EAN abtippen.'});
+});
+document.getElementById('nEan').addEventListener('change',e=>{if(e.target.value)lookupProduct(e.target.value.trim())});
+async function lookupProduct(ean){
+  const msg=document.getElementById('nLookup');
+  msg.textContent='Suche Produktdaten für EAN '+ean+' …';
+  try{
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(ean)+'.json');
+    const j=await r.json();
+    if(j&&j.status===1&&j.product){
+      const name=j.product.product_name||j.product.generic_name||'';
+      const brand=j.product.brands||'';
+      const full=(brand?brand+' ':'')+name;
+      if(full.trim()){document.getElementById('nName').value=full.trim();msg.textContent='Produkt gefunden: '+full.trim()+' (Quelle: Open Food Facts)'}
+      else msg.textContent='Kein Produktname in der Datenbank – bitte manuell eingeben.';
+    }else msg.textContent='EAN nicht in Open Food Facts gefunden (v. a. Nicht-Lebensmittel) – bitte Namen manuell eingeben.';
+  }catch(e){msg.textContent='Produktsuche nicht möglich (offline?) – bitte Namen manuell eingeben.'}
+}
+document.getElementById('nSave').addEventListener('click',()=>{
+  const name=document.getElementById('nName').value.trim()||('EAN '+document.getElementById('nEan').value.trim());
+  const items=customItems();
+  items.push({name:name,ean:document.getElementById('nEan').value.trim(),st:document.getElementById('nSt').value.trim(),pr:document.getElementById('nPr').value.trim()});
+  state.customItems=items;
+  const idx=items.length-1;
+  const q=document.getElementById('nQty').value.trim(),m=document.getElementById('nMhd').value;
+  if(q)state['x'+idx+'-q']=q;
+  if(m)state['x'+idx+'-m']=m;
+  save();
+  document.getElementById('addModal').classList.remove('open');
+  renderCustom();update();
+});
 function update(){
   const items=document.querySelectorAll('.item');
   let total=items.length,done=0;
@@ -220,11 +354,14 @@ function update(){
   document.getElementById('pct').textContent=pct+' % ('+done+'/'+total+')';
   document.getElementById('bar').style.width=pct+'%';
   document.querySelectorAll('details.cat').forEach((d,ci)=>{
+    if(d.id==='customCat')return;
+    if(!CATS[ci])return;
     const c=d.querySelectorAll('input[type=checkbox]:checked').length;
     d.querySelector('.done').textContent=c+'/'+CATS[ci].items.length;
   });
 }
 function resetAll(){if(confirm('Alle Häkchen und Eingaben löschen?')){state={};save();location.reload()}}
+renderCustom();
 update();
 </script>
 </body>
