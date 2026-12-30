@@ -1,107 +1,52 @@
 <!doctype html>
-
 <html lang="de">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Notvorrat-Checkliste</title>
-<style>
-  :root{
-    --bg:#f4f5f0; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
-    --accent:#2f6f4e; --accent-soft:#e6f0ea; --line:#e5e7eb;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
-  header{background:var(--accent);color:#fff;padding:20px 16px 16px}
-  header h1{margin:0 0 4px;font-size:1.35rem}
-  header p{margin:0;font-size:.85rem;opacity:.9}
-  main{max-width:720px;margin:0 auto;padding:12px 12px 80px}
-  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-  button{border:none;border-radius:8px;padding:10px 14px;font-size:.9rem;cursor:pointer;background:var(--accent);color:#fff}
-  button.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
-  .progress{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:.9rem}
-  .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
-  .bar>div{height:100%;background:var(--accent);width:0%;transition:width .3s}
-  details.cat{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
-  details.cat>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  details.cat>summary::-webkit-details-marker{display:none}
-  details.cat>summary .chev{transition:transform .2s;color:var(--muted)}
-  details.cat[open]>summary .chev{transform:rotate(90deg)}
-  details.cat>summary .done{font-size:.8rem;color:var(--muted);font-weight:400}
-  .item{display:grid;grid-template-columns:auto 1fr 90px 110px auto auto auto;gap:8px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);position:relative}
-  .detail{grid-column:1/-1}
-  .item input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
-  .item .name{font-size:.92rem}
-  .item.checked .name{text-decoration:line-through;color:var(--muted)}
-  .item input[type=text],.item input[type=date]{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;font-size:.85rem;background:#fafafa}
-  .note{background:var(--accent-soft);border-radius:10px;padding:12px 16px;font-size:.85rem;margin:12px 0}
-  .exbtn{border:none;background:var(--accent-soft);color:var(--accent);width:36px;height:36px;border-radius:8px;font-size:1rem;cursor:pointer;padding:0}
-  .thumb{width:36px;height:36px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:pointer;padding:0}
-  .detail{display:none;padding:10px 16px 14px;border-top:1px dashed var(--line);background:#fbfbf9;grid-column:1/-1}
-  .detail.open{display:block}
-  .detail .photoprev{max-width:140px;max-height:140px;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:8px}
-  .detail input{padding:6px;border:1px solid var(--line);border-radius:6px;font-size:.85rem;width:100%;margin-bottom:6px;background:#fff}
-  .detail .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .detail a{display:inline-block;margin-top:2px;font-size:.82rem;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:8px;padding:6px 10px}
-  .scanmsg{font-size:.75rem;color:var(--warn);margin-top:4px}
-  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;align-items:flex-end;justify-content:center}
-  .modal.open{display:flex}
-  .modal .sheet{background:#fff;width:100%;max-width:720px;border-radius:16px 16px 0 0;padding:18px 16px 28px;max-height:90vh;overflow:auto}
-  .modal h2{margin:0 0 12px;font-size:1.05rem}
-  .modal input[type=text],.modal input[type=date]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;margin-bottom:10px;background:#fff}
-  .modal .erow{display:grid;grid-template-columns:1fr auto;gap:8px}
-  .modal .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-  .modal .lookup{font-size:.78rem;color:var(--muted);margin:-4px 0 10px}
-  #addFab{position:fixed;right:14px;bottom:52px;z-index:9000;border-radius:28px;padding:14px 18px;font-size:.95rem;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-  .ghostbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:10px 12px;font-size:.85rem;cursor:pointer}
-  .delbtn{border:none;background:#fde8e8;color:#b91c1c;border-radius:8px;padding:8px 12px;font-size:.8rem;cursor:pointer;margin-top:8px}
-  @media print{#addFab,.modal{display:none !important}}
-  footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 16px;text-align:center;font-size:.75rem;color:var(--muted)}
-  @media(max-width:560px){
-    .item{grid-template-columns:auto 1fr 70px 96px auto auto auto;padding:8px 10px}
-    .item input[type=text],.item input[type=date]{font-size:.75rem;padding:4px}
-  }
-  @media print{
-    body{background:#fff}
-    .toolbar,.progress,footer{display:none}
-    details.cat{break-inside:avoid;border:1px solid #999}
-    .item input{border:1px solid #999;background:#fff}
-    header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notvorrat-Checkliste</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
   <h1>Notvorrat &amp; Rotation</h1>
-  <p>2 Erwachsene · 3 Kleinkinder · 10 Tage · Häkchen und Eingaben werden auf dem Gerät gespeichert</p>
+  <p>2 Erwachsene · 3 Kleinkinder · 10 Tage · Häkchen und Eingaben werden auf diesem Gerät gespeichert</p>
 </header>
 <main>
-  <div class="toolbar">
-    <button onclick="window.print()">Als PDF drucken/speichern</button>
-    <button class="ghost" onclick="resetAll()">Eingaben zurücksetzen</button>
+  <nav class="nav no-print" aria-label="Seiten">
+    <a class="active" href="index.html" aria-current="page">Notvorrat</a>
+    <a href="einkaufsliste.html">Einkaufsliste <span class="badge" id="shopBadge">0</span></a>
+  </nav>
+  <div class="toolbar no-print">
+    <button type="button" onclick="window.print()">Als PDF drucken/speichern</button>
+    <button type="button" class="ghost" onclick="resetAll()">Notvorrat zurücksetzen</button>
   </div>
-  <button id="addFab" onclick="openAddModal()">＋ Neues Produkt</button>
+  <button type="button" id="addFab" class="no-print" onclick="openAddModal()">＋ Neues Produkt</button>
   <div class="progress">
     Vorrat komplett: <strong id="pct">0 %</strong>
     <div class="bar"><div id="bar"></div></div>
   </div>
-
   <div class="note"><strong>So funktioniert die Rotation:</strong> Verbrauchte Packung beim nächsten Einkauf sofort ersetzen (Neues nach hinten, Altes nach vorn). Zur Zeitumstellung Batterien und Inventar prüfen, einmal jährlich Wasser und Medikamente komplett durchgehen. Im MHD-Feld das Mindesthaltbarkeitsdatum eintragen – bald ablaufendes im Alltag aufbrauchen.</div>
-
   <div id="list"></div>
 </main>
 
-<div class="modal" id="addModal">
+<div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <div class="sheet">
-    <h2>Neues Produkt hinzufügen</h2>
+    <h2 id="addTitle">Neues Produkt hinzufügen</h2>
     <div class="erow">
       <input type="text" id="nEan" placeholder="Barcode/EAN (leer lassen für Scan)" inputmode="numeric">
       <button type="button" id="nScan">📷 Scannen</button>
     </div>
     <div class="lookup" id="nLookup"></div>
     <input type="text" id="nName" placeholder="Produktname (wird automatisch ergänzt)">
+    <label>Kategorie
+      <select id="nCat"></select>
+    </label>
     <div class="erow">
-      <input type="text" id="nQty" placeholder="Menge (z. B. 6 Dosen)">
+      <input type="text" id="nSoll" placeholder="Sollmenge, z. B. 6 oder 6–8" inputmode="decimal">
+      <input type="text" id="nUnit" placeholder="Einheit, z. B. Dosen">
+    </div>
+    <div class="erow">
+      <input type="text" id="nQty" placeholder="Ist-Menge (z. B. 2)" inputmode="decimal">
       <input type="date" id="nMhd" title="MHD">
     </div>
     <div class="erow">
@@ -114,274 +59,8 @@
     </div>
   </div>
 </div>
-<footer>Häkchen und Eingaben bleiben im Browser (localStorage) gespeichert · Zum PDF: „Als PDF drucken/speichern" wählen</footer>
-
-<script>
-const CATS = [
- {name:"1. Wasser & Getränke", items:[
-  ["Trinkwasser klein (0,5–1,5 L)","60–80 L"],["Wasser-Kanister Keller","150–200 L"],
-  ["Hygiene-/Toilettenwasser","75–100 L"],["H-Milch","10–15 L"],["Tee/Kaffee/Saft-Konzentrat","nach Bedarf"],
-  ["Wasserfilter / Entkeimungstabletten","1 Set"]]},
- {name:"2. Lebensmittel", items:[
-  ["Brot-/Backmischungen, Zwieback","6–8 kg"],["Nudeln, Reis, Kartoffeln","10–12 kg"],
-  ["Haferflocken/Müsli","3 kg"],["Konserven Gemüse/Obst/Hülsenfrüchte","12–15 Stk"],
-  ["Konserven Fisch/Fleisch","10 Stk"],["Fertiggerichte Dosen/Beutel","15 Portionen"],
-  ["Öle, Fette, Honig, Marmelade","1 Set"],["Snacks: Riegel, Trockenfrüchte, Nüsse","kindgerecht"],
-  ["Babynahrung: Brei, Folgemilch","10 Tage"],["Salz, Zucker, Brühe, Gewürze","1 Set"],
-  ["Kühlakkus / Frischhaltetaschen","1 Set"]]},
- {name:"3. Medikamente & Erste Hilfe", items:[
-  ["Fiebersaft Kinder (Paracetamol/Ibuprofen)","mehrere Tage"],["Elektrolyt-/Durchfalllösung","3 Packungen"],
-  ["Fieberthermometer + Ersatzbatterien","1 + 1"],["Pflaster, Verbände, Desinfektion","1 Set"],
-  ["Schmerzmittel Erwachsene","1 Packung"],["Durchfall-/Magenmittel Erwachsene","1 Packung"],
-  ["Rezeptmedikamente (Reserve)","10–14 Tage"],["Nasenspray/Hustensaft Kinder","1 je"],
-  ["Sonnen-/Insektenschutz","1 Set"]]},
- {name:"4. Hygiene", items:[
-  ["Toilettenpapier","20 Rollen"],["Feuchttücher","10 Tage"],["Windeln (aktuelle Größe)","10 Tage"],
-  ["Handdesinfektion, Seife","1 Set"],["Zahnpasta + Ersatzzahnbürsten","1 + 5"],
-  ["Müllbeutel, Plastiktüten, Eimer m. Deckel","1 Set"],["Haushaltsreiniger","1 Flasche"]]},
- {name:"5. Strom, Licht, Wärme, Kochen", items:[
-  ["Taschenlampen/Stirnlampe","2 + 1"],["Ersatzbatterien","gemischt 1 Set"],
-  ["Powerbank ≥ 20.000 mAh","1 geladen"],["Batterieradio","1"],["Kerzen, Teelichter, Feuerzeug","1 Set"],
-  ["Gaskocher + Gaspatronen","1 + 3"],["Decken/Schlafsäcke/Foliendecken","5 Sets"],
-  ["Bargeld kleine Scheine","1.000–1.500 €"]]},
- {name:"6. Dokumente & Haustechnik", items:[
-  ["Dokumentenmappe wasserdicht","1"],["Rauchmelder getestet (jährlich)","alle"],
-  ["Feuerlöscher / Löschdecke","1 + 1"],["Werkzeug, Multitool, Klebeband","1 Set"],
-  ["Notfallkontakte Papier","1"]]}
-];
-
-const KEY='notvorrat-v1';
-let state={};
-try{state=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){state={}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
-
-const list=document.getElementById('list');
-CATS.forEach((cat,ci)=>{
-  const d=document.createElement('details');d.className='cat';d.open=ci===0;
-  const done=cat.items.filter((_,i)=>state[ci+'-'+i]).length;
-  const s=document.createElement('summary');
-  s.innerHTML='<span>'+cat.name+'</span><span><span class="done">'+done+'/'+cat.items.length+'</span> <span class="chev">›</span></span>';
-  d.appendChild(s);
-  cat.items.forEach((it,i)=>{
-    const id=ci+'-'+i;const row=document.createElement('div');row.className='item'+(state[id]?' checked':'');
-    row.innerHTML='<input type="checkbox" '+(state[id]?'checked':'')+'>'+
-      '<span class="name">'+it[0]+'<br><small style="color:var(--muted)">Soll: '+it[1]+'</small></span>'+
-      '<input type="text" class="qty" placeholder="Menge" value="'+(state[id+'-q']||'')+'" title="Ist-Menge">'+
-      '<input type="date" class="mhd" value="'+(state[id+'-m']||'')+'" title="MHD">'+
-      '<button type="button" class="exbtn" title="Foto aufnehmen">'+(state[id+'-p']?'':'📷')+'</button>'+
-      '<button type="button" class="exbtn" title="Details & Suche">＋</button>'+
-      '<button type="button" class="exbtn" title="Produkt aus Liste entfernen">🗑</button>';
-    if(state[id+'-del'])row.hidden=true;
-    const det=document.createElement('div');det.className='detail';
-    renderDetail(det,id,it[0]);
-    const exBtns=row.querySelectorAll('.exbtn');
-    exBtns[0].addEventListener('click',()=>pickPhoto(id,det,name));
-    exBtns[1].addEventListener('click',()=>{det.classList.toggle('open');exBtns[1].textContent=det.classList.contains('open')?'−':'＋'});
-    exBtns[2].addEventListener('click',()=>{
-      if(confirm('Dieses Produkt aus der Liste entfernen?')){state[id+'-del']=1;save();row.hidden=true;det.remove();update()}
-    });
-    d.appendChild(row);
-    d.appendChild(det);
-  });
-  list.appendChild(d);
-});
-
-function renderDetail(det,id,name){
-  const p=state[id+'-p'],ean=state[id+'-ean']||'',pr=state[id+'-pr']||'',st=state[id+'-st']||'';
-  det.innerHTML=(p?'<img class="photoprev" src="'+p+'" alt="Produktfoto">'+
-    '<button type="button" class="ghost" data-act="delfoto">Foto löschen</button>':'')+
-    '<div class="drow"><input type="text" class="ean" placeholder="Barcode/EAN" value="'+ean+'">'+
-    '<input type="text" class="st" placeholder="Beispiel-Supermarkt" value="'+st+'"></div>'+
-    '<input type="text" class="pr" placeholder="Preis (z. B. 1,99 €)" value="'+pr+'">'+
-    '<a href="https://www.google.com/search?tbm=shop&q='+encodeURIComponent(ean||name)+'" target="_blank" rel="noopener">🔍 Preis im Internet suchen</a>'+
-    '<button type="button" data-act="scan">📷 Barcode scannen (EAN übernehmen)</button>'+
-    '<div class="scanmsg" style="display:none"></div>';
-  det.querySelector('.ean').addEventListener('input',e=>{state[id+'-ean']=e.target.value;save()});
-  det.querySelector('.st').addEventListener('input',e=>{state[id+'-st']=e.target.value;save()});
-  det.querySelector('.pr').addEventListener('input',e=>{state[id+'-pr']=e.target.value;save()});
-  const df=det.querySelector('[data-act=delfoto]');
-  if(df)df.addEventListener('click',()=>{delete state[id+'-p'];save();renderDetail(det,id,name);refreshBtn(det,id)});
-  det.querySelector('[data-act=scan]').addEventListener('click',()=>scanBarcode(det,id,name));
-}
-function refreshBtn(det,id){
-  const btn=det.previousElementSibling.querySelector('.exbtn');
-  if(btn&&state[id+'-p'])btn.textContent='';
-}
-function pickPhoto(id,det,name){
-  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';
-  inp.onchange=()=>{
-    const f=inp.files[0];if(!f)return;
-    const img=new Image();const url=URL.createObjectURL(f);
-    img.onload=()=>{
-      const max=480,sc=Math.min(1,max/Math.max(img.width,img.height));
-      const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      try{state[id+'-p']=c.toDataURL('image/jpeg',0.6);save();
-        renderDetail(det,id,name);refreshBtn(det,id);
-      }catch(e){alert('Foto zu groß für Offline-Speicherung.')}
-      URL.revokeObjectURL(url);
-    };
-    img.src=url;
-  };
-  inp.click();
-}
-async function scanBarcode(det,id,name){
-  const msg=det.querySelector('.scanmsg');
-  msg.style.display='block';
-  if(!('BarcodeDetector' in window)){msg.textContent='Barcode-Scan wird von diesem Browser nicht unterstützt (funktioniert z. B. in Chrome/Android). Bitte EAN von der Packung abtippen.';return}
-  try{
-    const det2=new BarcodeDetector();
-    const video=document.createElement('video');video.playsInline=true;video.autoplay=true;video.muted=true;
-    video.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:9999;background:#000';
-    const close=()=>{video.remove();stream.getTracks().forEach(t=>t.stop())};
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-    video.srcObject=stream;document.body.appendChild(video);await video.play();
-    msg.textContent='Kamera aktiv – Barcode ins Bild halten. Zum Abbrechen: Tippen auf das Video.';
-    video.addEventListener('click',close);
-    const loop=setInterval(async()=>{
-      try{
-        const codes=await det2.detect(video);
-        if(codes&&codes.length){
-          state[id+'-ean']=codes[0].rawValue;save();close();clearInterval(loop);
-          renderDetail(det,id,name);
-        }
-      }catch(e){}
-    },400);
-  }catch(e){
-    const m=(e&&e.name==='NotAllowedError')?'Zugriff verweigert: Erlaube den Kamerazugriff (Schloss-Symbol neben der Adressleiste) und lade die Seite neu.':
-      (e&&e.name==='NotFoundError')?'Keine Kamera gefunden.':
-      'Kamera nicht verfügbar ('+(e.name||'Fehler')+'). Alternativ: EAN abtippen oder Google-App (Lens) nutzen.';
-    msg.textContent=m;
-  }
-}
-// ---------- Eigene Produkte ----------
-function customItems(){ return Array.isArray(state.customItems)?state.customItems:[] }
-function renderCustom(){
-  document.getElementById('customCat')?.remove();
-  const items=customItems();
-  if(!items.length)return;
-  const d=document.createElement('details');d.className='cat';d.id='customCat';d.open=true;
-  const done=items.filter((it,i)=>!it.del&&state['x'+i+'-d']).length;
-  const s=document.createElement('summary');
-  s.innerHTML='<span>7. Eigene Produkte</span><span><span class="done">'+done+'/'+items.length+'</span> <span class="chev">›</span></span>';
-  d.appendChild(s);
-  items.forEach((it,i)=>{
-    if(it.del)return;
-    const id='x'+i;const row=document.createElement('div');row.className='item'+(state[id+'-d']?' checked':'');
-    row.innerHTML='<input type="checkbox" '+(state[id+'-d']?'checked':'')+'>'+
-      '<span class="name">'+esc(it.name)+'<br><small style="color:var(--muted)">'+(it.ean?'EAN '+esc(it.ean):'manuell')+'</small></span>'+
-      '<input type="text" class="qty" placeholder="Menge" value="'+(state[id+'-q']||'')+'" title="Ist-Menge">'+
-      '<input type="date" class="mhd" value="'+(state[id+'-m']||'')+'" title="MHD">'+
-      '<button type="button" class="exbtn" title="Foto aufnehmen">'+(state[id+'-p']?'':'📷')+'</button>'+
-      '<button type="button" class="exbtn" title="Details & Suche">＋</button>'+
-      '<button type="button" class="exbtn" title="Produkt aus Liste entfernen">🗑</button>';
-    const det=document.createElement('div');det.className='detail';
-    renderDetail(det,id,it.name);
-    const del=document.createElement('button');del.className='delbtn';del.textContent='Produkt aus Liste entfernen';
-    del.addEventListener('click',()=>{items[i].del=1;save();renderCustom();update()});
-    det.appendChild(del);
-    const exBtns=row.querySelectorAll('.exbtn');
-    exBtns[0].addEventListener('click',()=>pickPhoto(id,det,it.name));
-    exBtns[1].addEventListener('click',()=>{det.classList.toggle('open');exBtns[1].textContent=det.classList.contains('open')?'−':'＋'});
-    exBtns[2].addEventListener('click',()=>{
-      if(confirm('Dieses Produkt aus der Liste entfernen?')){items[i].del=1;save();renderCustom();update()}
-    });
-    row.querySelector('input[type=checkbox]').addEventListener('change',e=>{
-      state[id+'-d']=e.target.checked;row.classList.toggle('checked',e.target.checked);save();update();
-    });
-    row.querySelector('.qty').addEventListener('input',e=>{state[id+'-q']=e.target.value;save()});
-    row.querySelector('.mhd').addEventListener('input',e=>{state[id+'-m']=e.target.value;save()});
-    d.appendChild(row);d.appendChild(det);
-  });
-  document.getElementById('list').appendChild(d);
-}
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-function openAddModal(){
-  document.getElementById('addModal').classList.add('open');
-  document.getElementById('nEan').value='';document.getElementById('nName').value='';
-  document.getElementById('nQty').value='';document.getElementById('nMhd').value='';
-  document.getElementById('nSt').value='';document.getElementById('nPr').value='';
-  document.getElementById('nLookup').textContent='';
-  document.getElementById('nEan').focus();
-}
-document.getElementById('nCancel').addEventListener('click',()=>document.getElementById('addModal').classList.remove('open'));
-document.getElementById('nScan').addEventListener('click',()=>{
-  const msg=document.getElementById('nLookup');
-  if(!('BarcodeDetector' in window)){msg.textContent='Scanner wird von diesem Browser nicht unterstützt – bitte EAN abtippen.';return}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(stream=>{
-    const det2=new BarcodeDetector();
-    const video=document.createElement('video');video.playsInline=true;video.autoplay=true;video.muted=true;
-    video.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:10001;background:#000';
-    video.srcObject=stream;document.body.appendChild(video);video.play();
-    msg.textContent='Barcode ins Bild halten – Tippen bricht ab.';
-    video.addEventListener('click',()=>{video.remove();stream.getTracks().forEach(t=>t.stop())});
-    const loop=setInterval(async()=>{
-      try{
-        const codes=await det2.detect(video);
-        if(codes&&codes.length){
-          const ean=codes[0].rawValue;video.remove();stream.getTracks().forEach(t=>t.stop());clearInterval(loop);
-          document.getElementById('nEan').value=ean;lookupProduct(ean);
-        }
-      }catch(e){}
-    },400);
-  }).catch(()=>{msg.textContent='Kamera nicht verfügbar – bitte EAN abtippen.'});
-});
-document.getElementById('nEan').addEventListener('change',e=>{if(e.target.value)lookupProduct(e.target.value.trim())});
-async function lookupProduct(ean){
-  const msg=document.getElementById('nLookup');
-  msg.textContent='Suche Produktdaten für EAN '+ean+' …';
-  const SOURCES=[
-    ['Open Food Facts','https://world.openfoodfacts.org/api/v2/product/'],
-    ['Open Beauty Facts','https://world.openbeautyfacts.org/api/v2/product/'],
-    ['Open Products Facts','https://world.openproductsfacts.org/api/v2/product/']
-  ];
-  for(const [label,base] of SOURCES){
-    try{
-      const r=await fetch(base+encodeURIComponent(ean)+'.json');
-      const j=await r.json();
-      if(j&&j.status===1&&j.product){
-        const name=j.product.product_name||j.product.generic_name||'';
-        const brand=j.product.brands||'';
-        const full=(brand?brand+' ':'')+name;
-        if(full.trim()){
-          document.getElementById('nName').value=full.trim();
-          msg.textContent='Produkt gefunden: '+full.trim()+' (Quelle: '+label+')';
-          return;
-        }
-      }
-    }catch(e){}
-  }
-  msg.textContent='In keiner Datenbank gefunden (Open Food Facts, Open Beauty Facts, Open Products Facts) – bitte Namen manuell eingeben.';
-}
-document.getElementById('nSave').addEventListener('click',()=>{
-  const name=document.getElementById('nName').value.trim()||('EAN '+document.getElementById('nEan').value.trim());
-  const items=customItems();
-  items.push({name:name,ean:document.getElementById('nEan').value.trim(),st:document.getElementById('nSt').value.trim(),pr:document.getElementById('nPr').value.trim()});
-  state.customItems=items;
-  const idx=items.length-1;
-  const q=document.getElementById('nQty').value.trim(),m=document.getElementById('nMhd').value;
-  if(q)state['x'+idx+'-q']=q;
-  if(m)state['x'+idx+'-m']=m;
-  save();
-  document.getElementById('addModal').classList.remove('open');
-  renderCustom();update();
-});
-function update(){
-  const items=[...document.querySelectorAll('.item')].filter(r=>!r.hidden);
-  let total=items.length,done=0;
-  items.forEach(it=>{if(it.querySelector('input[type=checkbox]').checked)done++});
-  const pct=total?Math.round(done/total*100):0;
-  document.getElementById('pct').textContent=pct+' % ('+done+'/'+total+')';
-  document.getElementById('bar').style.width=pct+'%';
-  document.querySelectorAll('details.cat').forEach(d=>{
-    const vis=[...d.querySelectorAll('.item')].filter(r=>!r.hidden);
-    const c=vis.filter(r=>r.querySelector('input[type=checkbox]').checked).length;
-    d.querySelector('.done').textContent=c+'/'+vis.length;
-  });
-}
-function resetAll(){if(confirm('Alle Häkchen und Eingaben löschen?')){state={};save();location.reload()}}
-renderCustom();
-update();
-</script>
+<footer>Häkchen und Eingaben bleiben auf diesem Gerät gespeichert · Eigene Einkaufseinträge bleiben beim Zurücksetzen des Notvorrats erhalten</footer>
+<script src="app.js"></script>
+<script src="inventory.js"></script>
 </body>
 </html>

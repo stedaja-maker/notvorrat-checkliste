@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Einkaufsliste – Notvorrat</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Einkaufsliste</h1>
+  <p>Differenzen aus dem Notvorrat und eigene Einträge – gemeinsam auf diesem Gerät gespeichert</p>
+</header>
+<main>
+  <nav class="nav no-print" aria-label="Seiten">
+    <a href="index.html">Notvorrat</a>
+    <a class="active" href="einkaufsliste.html" aria-current="page">Einkaufsliste <span class="badge" id="shopBadge">0</span></a>
+  </nav>
+  <div class="toolbar no-print">
+    <button type="button" onclick="window.print()">Einkaufsliste drucken</button>
+    <button type="button" class="ghost" id="resetDone">Erledigte zurücksetzen</button>
+  </div>
+
+  <section class="section">
+    <h2>Aus dem Notvorrat</h2>
+    <p class="hint">Differenz = Sollmenge − Ist-Menge. Bei Bereichen zählt der obere Wert, bei „+“ die Summe. Eine leere Ist-Menge zählt als 0; abgehakte Produkte gelten ohne Ist-Angabe als erfüllt. Einheiten werden nicht umgerechnet.</p>
+    <div id="autoList"></div>
+  </section>
+
+  <section class="section">
+    <h2>Manuell prüfen</h2>
+    <p class="hint">Diese Produkte haben keine eindeutige numerische Soll-Ist-Berechnung. Du kannst sie als eigenen Eintrag übernehmen.</p>
+    <div id="reviewList"></div>
+  </section>
+
+  <section class="section">
+    <h2>Eigene Einkaufseinträge</h2>
+    <p class="hint">Diese Einträge sind unabhängig vom Notvorrat und bleiben auch beim Zurücksetzen des Notvorrats erhalten.</p>
+    <form id="manualForm" class="manual-form no-print">
+      <label>Produkt oder Notiz
+        <input type="text" id="mName" required placeholder="z. B. Batterien AA oder Wasser kaufen">
+      </label>
+      <div class="formrow">
+        <label>Menge / Notiz
+          <input type="text" id="mQty" placeholder="z. B. 4 oder 2 Packungen">
+        </label>
+        <label>Einheit
+          <input type="text" id="mUnit" placeholder="z. B. Stk">
+        </label>
+        <label>Kategorie
+          <select id="mCat"></select>
+        </label>
+      </div>
+      <button type="submit">Zur Einkaufsliste hinzufügen</button>
+    </form>
+    <div id="manualList"></div>
+  </section>
+</main>
+<footer>Automatische Differenzen und eigene Einträge werden auf diesem Gerät gespeichert</footer>
+<script src="app.js"></script>
+<script src="shopping.js"></script>
+</body>
+</html>
