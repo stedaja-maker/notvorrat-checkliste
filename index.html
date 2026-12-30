@@ -53,12 +53,12 @@
   .modal .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
   .modal .lookup{font-size:.78rem;color:var(--muted);margin:-4px 0 10px}
   #addFab{position:fixed;right:14px;bottom:52px;z-index:9000;border-radius:28px;padding:14px 18px;font-size:.95rem;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  #syncFab{position:fixed;left:14px;bottom:52px;z-index:9000;border-radius:28px;padding:14px 18px;font-size:.95rem;box-shadow:0 2px 8px rgba(0,0,0,.25)}
   .ghostbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:10px 12px;font-size:.85rem;cursor:pointer}
   .delbtn{border:none;background:#fde8e8;color:#b91c1c;border-radius:8px;padding:8px 12px;font-size:.8rem;cursor:pointer;margin-top:8px}
-  @media print{#addFab,.modal{display:none !important}}
-  @media(max-width:560px){
-    .item{grid-template-columns:auto 1fr 70px 96px auto auto auto;padding:8px 10px}
-  }
+  .syncmsg{font-size:.82rem;color:var(--muted);margin-top:8px;min-height:1em}
+  .syncmsg.ok{color:var(--accent)}
+  @media print{#addFab,#syncFab,.modal{display:none !important}}
   footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 16px;text-align:center;font-size:.75rem;color:var(--muted)}
   @media(max-width:560px){
     .item{grid-template-columns:auto 1fr 70px 96px auto auto auto;padding:8px 10px}
@@ -84,6 +84,7 @@
     <button class="ghost" onclick="resetAll()">Eingaben zurücksetzen</button>
   </div>
   <button id="addFab" onclick="openAddModal()">＋ Neues Produkt</button>
+  <button id="syncFab" class="ghost" onclick="openSyncModal()">☁ Sync</button>
   <div class="progress">
     Vorrat komplett: <strong id="pct">0 %</strong>
     <div class="bar"><div id="bar"></div></div>
@@ -117,6 +118,28 @@
     </div>
   </div>
 </div>
+
+<div class="modal" id="syncModal">
+  <div class="sheet">
+    <h2>Cloud-Sync (Supabase)</h2>
+    <p style="font-size:.8rem;color:var(--muted);margin:0 0 10px">Einmalig Server-URL, API-Schlüssel und einen geheimen Haushalts-Code eintragen – auf beiden Handys identisch. „Hochladen" überschreibt den Cloud-Stand, „Herunterladen" überschreibt das lokale Gerät.</p>
+    <input type="text" id="sUrl" placeholder="Supabase-URL (https://xxxx.supabase.co)">
+    <input type="text" id="sKey" placeholder="API-Schlüssel (anon / publishable)">
+    <div class="erow">
+      <input type="text" id="sCode" placeholder="Haushalts-Code (geheim!)">
+      <button type="button" class="ghostbtn" id="sGenCode">Code vorschlagen</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" id="sPush">☁ Hochladen</button>
+      <button type="button" class="ghostbtn" id="sPull">⬇ Herunterladen</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="ghostbtn" id="sSaveCfg">Einstellungen speichern</button>
+      <button type="button" class="ghostbtn" id="sClose">Schließen</button>
+    </div>
+    <div class="syncmsg" id="sMsg"></div>
+  </div>
+</div>
 <footer>Häkchen und Eingaben bleiben im Browser (localStorage) gespeichert · Zum PDF: „Als PDF drucken/speichern" wählen</footer>
 
 <script>
@@ -141,7 +164,7 @@ const CATS = [
  {name:"4. Hygiene", items:[
   ["Toilettenpapier","20 Rollen"],["Feuchttücher","10 Tage"],["Windeln (aktuelle Größe)","10 Tage"],
   ["Handdesinfektion, Seife","1 Set"],["Zahnpasta + Ersatzzahnbürsten","1 + 5"],
-  ["Müllbeutel, Plastiktüten, Eimer m. Deckel","1 Set"],["Haushaltsreiniger","1 Flasche"]]},
+  ["Müllbeutel, Plastiktüchen, Eimer m. Deckel","1 Set"],["Haushaltsreiniger","1 Flasche"]]},
  {name:"5. Strom, Licht, Wärme, Kochen", items:[
   ["Taschenlampen/Stirnlampe","2 + 1"],["Ersatzbatterien","gemischt 1 Set"],
   ["Powerbank ≥ 20.000 mAh","1 geladen"],["Batterieradio","1"],["Kerzen, Teelichter, Feuerzeug","1 Set"],
@@ -383,6 +406,66 @@ function update(){
   });
 }
 function resetAll(){if(confirm('Alle Häkchen und Eingaben löschen?')){state={};save();location.reload()}}
+
+// ---------- Cloud-Sync (Supabase) ----------
+function syncCfg(){return state.sync||{}}
+function openSyncModal(){
+  document.getElementById('syncModal').classList.add('open');
+  const c=syncCfg();
+  document.getElementById('sUrl').value=c.url||'';
+  document.getElementById('sKey').value=c.key||'';
+  document.getElementById('sCode').value=c.code||'';
+  document.getElementById('sMsg').textContent='';
+}
+document.getElementById('sClose').addEventListener('click',()=>document.getElementById('syncModal').classList.remove('open'));
+document.getElementById('sGenCode').addEventListener('click',()=>{
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c='';for(let i=0;i<12;i++)c+=chars[Math.floor(Math.random()*chars.length)];
+  document.getElementById('sCode').value=c;
+});
+document.getElementById('sSaveCfg').addEventListener('click',()=>{
+  state.sync={url:document.getElementById('sUrl').value.trim(),key:document.getElementById('sKey').value.trim(),code:document.getElementById('sCode').value.trim()};
+  save();
+  const msg=document.getElementById('sMsg');
+  msg.className='syncmsg ok';
+  msg.textContent='Einstellungen auf diesem Gerät gespeichert. Auf dem zweiten Handy identisch eintragen.';
+});
+function syncHeaders(key){return{'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'}}
+document.getElementById('sPush').addEventListener('click',async()=>{
+  const c=syncCfg();const msg=document.getElementById('sMsg');
+  if(!c.url||!c.key||!c.code){msg.className='syncmsg';msg.textContent='Bitte zuerst URL, Schlüssel und Code eintragen und speichern.';return}
+  msg.className='syncmsg';msg.textContent='Lade hoch …';
+  try{
+    const payload={code:c.code,data:state,updated_at:new Date().toISOString()};
+    const r=await fetch(c.url+'/rest/v1/notvorrat_states',{
+      method:'POST',
+      headers:{...syncHeaders(c.key),Prefer:'resolution=merge-duplicates'},
+      body:JSON.stringify(payload)
+    });
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    msg.className='syncmsg ok';msg.textContent='Hochgeladen um '+new Date().toLocaleTimeString('de-DE')+'. Auf dem anderen Handy jetzt „Herunterladen" tippen.';
+  }catch(e){msg.className='syncmsg';msg.textContent='Fehler beim Hochladen: '+(e.message||e)}
+});
+document.getElementById('sPull').addEventListener('click',async()=>{
+  const c=syncCfg();const msg=document.getElementById('sMsg');
+  if(!c.url||!c.key||!c.code){msg.className='syncmsg';msg.textContent='Bitte zuerst URL, Schlüssel und Code eintragen und speichern.';return}
+  if(!confirm('Lokalen Stand auf diesem Gerät mit dem Cloud-Stand überschreiben?'))return;
+  msg.className='syncmsg';msg.textContent='Lade herunter …';
+  try{
+    const r=await fetch(c.url+'/rest/v1/notvorrat_states?select=data,updated_at&code=eq.'+encodeURIComponent(c.code),{headers:syncHeaders(c.key)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=await r.json();
+    if(!rows.length){msg.className='syncmsg';msg.textContent='Noch kein Cloud-Stand vorhanden – bitte zuerst auf dem anderen Handy hochladen.';return}
+    const data=rows[0].data;
+    const cfg=state.sync;
+    if(data.sync)delete data.sync;
+    state=data;state.sync=cfg;
+    save();
+    msg.className='syncmsg ok';msg.textContent='Heruntergeladen (Stand '+new Date(rows[0].updated_at).toLocaleString('de-DE')+') – Seite lädt neu …';
+    setTimeout(()=>location.reload(),800);
+  }catch(e){msg.className='syncmsg';msg.textContent='Fehler beim Herunterladen: '+(e.message||e)}
+});
+
 renderCustom();
 update();
 </script>
