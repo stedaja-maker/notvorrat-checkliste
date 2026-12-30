@@ -28,7 +28,7 @@
   details.cat>summary .chev{transition:transform .2s;color:var(--muted)}
   details.cat[open]>summary .chev{transform:rotate(90deg)}
   details.cat>summary .done{font-size:.8rem;color:var(--muted);font-weight:400}
-  .item{display:grid;grid-template-columns:auto 1fr 90px 110px auto auto;gap:8px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);position:relative}
+  .item{display:grid;grid-template-columns:auto 1fr 90px 110px auto auto auto;gap:8px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);position:relative}
   .detail{grid-column:1/-1}
   .item input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   .item .name{font-size:.92rem}
@@ -56,9 +56,12 @@
   .ghostbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:10px 12px;font-size:.85rem;cursor:pointer}
   .delbtn{border:none;background:#fde8e8;color:#b91c1c;border-radius:8px;padding:8px 12px;font-size:.8rem;cursor:pointer;margin-top:8px}
   @media print{#addFab,.modal{display:none !important}}
+  @media(max-width:560px){
+    .item{grid-template-columns:auto 1fr 70px 96px auto auto auto;padding:8px 10px}
+  }
   footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 16px;text-align:center;font-size:.75rem;color:var(--muted)}
   @media(max-width:560px){
-    .item{grid-template-columns:auto 1fr 70px 96px auto auto;padding:8px 10px}
+    .item{grid-template-columns:auto 1fr 70px 96px auto auto auto;padding:8px 10px}
     .item input[type=text],.item input[type=date]{font-size:.75rem;padding:4px}
   }
   @media print{
@@ -169,12 +172,17 @@ CATS.forEach((cat,ci)=>{
       '<input type="text" class="qty" placeholder="Menge" value="'+(state[id+'-q']||'')+'" title="Ist-Menge">'+
       '<input type="date" class="mhd" value="'+(state[id+'-m']||'')+'" title="MHD">'+
       '<button type="button" class="exbtn" title="Foto aufnehmen">'+(state[id+'-p']?'':'📷')+'</button>'+
-      '<button type="button" class="exbtn" title="Details & Suche">＋</button>';
+      '<button type="button" class="exbtn" title="Details & Suche">＋</button>'+
+      '<button type="button" class="exbtn" title="Produkt aus Liste entfernen">🗑</button>';
+    if(state[id+'-del'])row.hidden=true;
     const det=document.createElement('div');det.className='detail';
     renderDetail(det,id,it[0]);
     const exBtns=row.querySelectorAll('.exbtn');
     exBtns[0].addEventListener('click',()=>pickPhoto(id,det,name));
     exBtns[1].addEventListener('click',()=>{det.classList.toggle('open');exBtns[1].textContent=det.classList.contains('open')?'−':'＋'});
+    exBtns[2].addEventListener('click',()=>{
+      if(confirm('Dieses Produkt aus der Liste entfernen?')){state[id+'-del']=1;save();row.hidden=true;det.remove();update()}
+    });
     d.appendChild(row);
     d.appendChild(det);
   });
@@ -245,7 +253,7 @@ async function scanBarcode(det,id,name){
   }catch(e){
     const m=(e&&e.name==='NotAllowedError')?'Zugriff verweigert: Erlaube den Kamerazugriff (Schloss-Symbol neben der Adressleiste) und lade die Seite neu.':
       (e&&e.name==='NotFoundError')?'Keine Kamera gefunden.':
-      'Kamera nicht verfügbar ('+(e.name||'Fehler')+'). Alternativ: EAN von der Packung abtippen oder die Google-App nutzen (Lens-Symbol, scannt Barcodes).';
+      'Kamera nicht verfügbar ('+(e.name||'Fehler')+'). Alternativ: EAN abtippen oder Google-App (Lens) nutzen.';
     msg.textContent=m;
   }
 }
@@ -268,7 +276,8 @@ function renderCustom(){
       '<input type="text" class="qty" placeholder="Menge" value="'+(state[id+'-q']||'')+'" title="Ist-Menge">'+
       '<input type="date" class="mhd" value="'+(state[id+'-m']||'')+'" title="MHD">'+
       '<button type="button" class="exbtn" title="Foto aufnehmen">'+(state[id+'-p']?'':'📷')+'</button>'+
-      '<button type="button" class="exbtn" title="Details & Suche">＋</button>';
+      '<button type="button" class="exbtn" title="Details & Suche">＋</button>'+
+      '<button type="button" class="exbtn" title="Produkt aus Liste entfernen">🗑</button>';
     const det=document.createElement('div');det.className='detail';
     renderDetail(det,id,it.name);
     const del=document.createElement('button');del.className='delbtn';del.textContent='Produkt aus Liste entfernen';
@@ -277,6 +286,9 @@ function renderCustom(){
     const exBtns=row.querySelectorAll('.exbtn');
     exBtns[0].addEventListener('click',()=>pickPhoto(id,det,it.name));
     exBtns[1].addEventListener('click',()=>{det.classList.toggle('open');exBtns[1].textContent=det.classList.contains('open')?'−':'＋'});
+    exBtns[2].addEventListener('click',()=>{
+      if(confirm('Dieses Produkt aus der Liste entfernen?')){items[i].del=1;save();renderCustom();update()}
+    });
     row.querySelector('input[type=checkbox]').addEventListener('change',e=>{
       state[id+'-d']=e.target.checked;row.classList.toggle('checked',e.target.checked);save();update();
     });
@@ -321,17 +333,28 @@ document.getElementById('nEan').addEventListener('change',e=>{if(e.target.value)
 async function lookupProduct(ean){
   const msg=document.getElementById('nLookup');
   msg.textContent='Suche Produktdaten für EAN '+ean+' …';
-  try{
-    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(ean)+'.json');
-    const j=await r.json();
-    if(j&&j.status===1&&j.product){
-      const name=j.product.product_name||j.product.generic_name||'';
-      const brand=j.product.brands||'';
-      const full=(brand?brand+' ':'')+name;
-      if(full.trim()){document.getElementById('nName').value=full.trim();msg.textContent='Produkt gefunden: '+full.trim()+' (Quelle: Open Food Facts)'}
-      else msg.textContent='Kein Produktname in der Datenbank – bitte manuell eingeben.';
-    }else msg.textContent='EAN nicht in Open Food Facts gefunden (v. a. Nicht-Lebensmittel) – bitte Namen manuell eingeben.';
-  }catch(e){msg.textContent='Produktsuche nicht möglich (offline?) – bitte Namen manuell eingeben.'}
+  const SOURCES=[
+    ['Open Food Facts','https://world.openfoodfacts.org/api/v2/product/'],
+    ['Open Beauty Facts','https://world.openbeautyfacts.org/api/v2/product/'],
+    ['Open Products Facts','https://world.openproductsfacts.org/api/v2/product/']
+  ];
+  for(const [label,base] of SOURCES){
+    try{
+      const r=await fetch(base+encodeURIComponent(ean)+'.json');
+      const j=await r.json();
+      if(j&&j.status===1&&j.product){
+        const name=j.product.product_name||j.product.generic_name||'';
+        const brand=j.product.brands||'';
+        const full=(brand?brand+' ':'')+name;
+        if(full.trim()){
+          document.getElementById('nName').value=full.trim();
+          msg.textContent='Produkt gefunden: '+full.trim()+' (Quelle: '+label+')';
+          return;
+        }
+      }
+    }catch(e){}
+  }
+  msg.textContent='In keiner Datenbank gefunden (Open Food Facts, Open Beauty Facts, Open Products Facts) – bitte Namen manuell eingeben.';
 }
 document.getElementById('nSave').addEventListener('click',()=>{
   const name=document.getElementById('nName').value.trim()||('EAN '+document.getElementById('nEan').value.trim());
@@ -347,17 +370,16 @@ document.getElementById('nSave').addEventListener('click',()=>{
   renderCustom();update();
 });
 function update(){
-  const items=document.querySelectorAll('.item');
+  const items=[...document.querySelectorAll('.item')].filter(r=>!r.hidden);
   let total=items.length,done=0;
   items.forEach(it=>{if(it.querySelector('input[type=checkbox]').checked)done++});
   const pct=total?Math.round(done/total*100):0;
   document.getElementById('pct').textContent=pct+' % ('+done+'/'+total+')';
   document.getElementById('bar').style.width=pct+'%';
-  document.querySelectorAll('details.cat').forEach((d,ci)=>{
-    if(d.id==='customCat')return;
-    if(!CATS[ci])return;
-    const c=d.querySelectorAll('input[type=checkbox]:checked').length;
-    d.querySelector('.done').textContent=c+'/'+CATS[ci].items.length;
+  document.querySelectorAll('details.cat').forEach(d=>{
+    const vis=[...d.querySelectorAll('.item')].filter(r=>!r.hidden);
+    const c=vis.filter(r=>r.querySelector('input[type=checkbox]').checked).length;
+    d.querySelector('.done').textContent=c+'/'+vis.length;
   });
 }
 function resetAll(){if(confirm('Alle Häkchen und Eingaben löschen?')){state={};save();location.reload()}}
